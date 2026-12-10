@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vocal coach</title>
+<meta name="description" content="Personal speech coach: record, analyze S sounds and clarity, train, and practice organized speaking.">
+<meta name="theme-color" content="#ff5a36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vocal coach">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131315);--ink:light-dark(#16171b,#f1efe9);--mute:light-dark(#5d5f66,#a5a39d);--air:light-dark(#ff5a36,#ff6b4a);--airInk:#1a0d08;--sun:#ffc93c;--pan:light-dark(#f6f4f0,#1d1d21);--line:light-dark(#e3e0d9,#303036);--good:light-dark(#11904a,#3fcf7d);--ok:light-dark(#b97f00,#f2b93b);--work:light-dark(#cc2b64,#ff6b9b)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,6vw,40px);font-weight:800}h3{font-size:20px;font-weight:600}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(16px,4vw)}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+button.pri{background:var(--air);border-color:var(--air);color:var(--airInk)}button.dark{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:18px;padding:18px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hidden{display:none!important}
+.has-tts .tts,.has-dict .dict{display:inline-flex}.tts,.dict{display:none}
+textarea,select,input[type=text],input[type=password]{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.view{display:none}.view.on{display:block}
+.prog{font-weight:600;color:var(--air)}
+/* live S meter */
+.meter{display:grid;gap:6px}
+.gauge{position:relative;height:34px;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:20% 20% 60%;border:1px solid var(--line)}
+.gauge i{display:block}
+.gauge i:nth-child(1){background:color-mix(in srgb,var(--work) 30%,var(--bg))}
+.gauge i:nth-child(2){background:color-mix(in srgb,var(--ok) 30%,var(--bg))}
+.gauge i:nth-child(3){background:color-mix(in srgb,var(--good) 26%,var(--bg))}
+.needle{position:absolute;top:2px;bottom:2px;width:6px;border-radius:3px;background:var(--ink);left:0;opacity:.15;transition:left .08s linear,opacity .2s}
+.needle.live{opacity:1}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.mread{font:800 22px/1.1 Archivo,sans-serif}
+.lvl-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.lvl-bar b{display:block;height:100%;width:0;background:var(--air)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--air);color:var(--airInk);padding:calc(14px + env(safe-area-inset-top,0px)) 0 20px}
+.top .wrap{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.top h1{font-size:clamp(30px,7vw,46px);font-weight:800}
+.onair{font:600 14px Inter;border:2px solid var(--airInk);border-radius:8px;padding:4px 10px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.onair i{width:10px;height:10px;border-radius:50%;background:var(--airInk)}
+.rec .onair i{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.top p{margin:4px 0 0;font-size:16px;max-width:52ch}
+@media(max-width:480px){.onair{display:none}}
+</style>
+<header class="top"><div class="wrap"><div><h1>Vocal coach</h1><p>Check your speech, train your S and clarity, and practice saying what you mean in fewer words.</p></div><div class="onair" aria-hidden="true"><i></i><span id="airTxt">Ready</span></div></div></header>
+
+<style>
+.check-grid{display:grid;gap:18px;margin-top:22px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border-radius:999px;border:1.5px solid var(--line);padding:8px 14px;min-height:44px;font:500 15px Inter;background:var(--bg);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.script{font-size:19px;line-height:1.6;margin:12px 0 0}
+.script b{color:var(--air);font-weight:600}
+.report{border:2px solid var(--ink);border-radius:22px;overflow:hidden}
+.rep-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;padding:16px 18px 0}
+.tag{font:600 13px Inter;background:var(--sun);color:#221a00;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.fig{position:relative;height:190px;margin:10px 0 0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:6px 18px 0;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);margin-top:14px}
+.big div{background:var(--bg);padding:14px 18px}
+.big b{display:block;font:800 clamp(30px,7vw,40px)/1 Archivo,sans-serif;white-space:nowrap}
+.big small{font-size:14px;color:var(--mute)}
+.mets{padding:6px 18px 18px}
+.met{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.met:last-child{border-bottom:0}
+.met .bar{height:12px;border-radius:6px;background:var(--pan);position:relative;border:1px solid var(--line)}
+.met .zone{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--good) 22%,transparent)}
+.met .dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);border:2px solid var(--bg)}
+.met .v{font-weight:600;white-space:nowrap;text-align:right}
+.met p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+.st{font:600 13px Inter;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.st.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.st.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.st.work{background:color-mix(in srgb,var(--work) 16%,transparent);color:var(--work)}
+.coach{padding:0 18px 18px}
+.coach li{margin:6px 0}
+.drill-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tighter{border-left:4px solid var(--sun);padding:6px 12px;margin:8px 0;background:var(--bg);border-radius:0 10px 10px 0}
+@media(min-width:900px){.check-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}.check-grid .report{position:sticky;top:16px}}
+@media(max-width:600px){.met{grid-template-columns:minmax(0,1fr) auto}.met .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<main>
+<section class="view wrap" id="v-check">
+ <div class="check-grid">
+  <div>
+   <h2>Speech check</h2>
+   <p class="mute">Record 30 to 60 seconds. The app finds every S sound and measures pace, pauses, volume and how crisp your consonants are.</p>
+   <div class="modes" role="group" aria-label="What to record">
+    <button class="chip" id="m-read" aria-pressed="true">Read the S passage</button>
+    <button class="chip" id="m-free" aria-pressed="false">Talk freely</button>
+   </div>
+   <div class="panel" style="margin-top:14px">
+    <div id="readBox"><strong>You'll read this out loud, at your normal speed:</strong>
+     <p class="script" id="passage"></p></div>
+    <div id="freeBox" class="hidden"><strong>Talk for about a minute:</strong>
+     <p class="script" id="freePrompt">What did you get done this week, and what's next?</p>
+     <button id="newFree">Different topic</button></div>
+   </div>
+   <div class="row" style="margin-top:14px">
+    <button class="pri" id="recBtn">● Start recording</button>
+    <button id="upBtn">Upload a file</button>
+   </div>
+   <p class="small mute">The words open large on screen while you record. Hold the phone about a foot from your mouth. Recordings stay on your phone.</p>
+   <input type="file" id="upIn" accept="audio/*,video/*,.m4a,.mp3,.wav,.mov,.mp4" class="hidden">
+   <details class="panel" style="margin-top:12px"><summary><strong>Add what you said (optional)</strong></summary>
+    <p class="small mute">Paste or type what you said, or tap the box and use the mic on your keyboard. It lets the coach count filler words and comment on your wording.</p>
+    <textarea id="checkTx" rows="4" placeholder="What you said…"></textarea>
+   </details>
+   <p id="checkStatus" class="prog" role="status"></p>
+  </div>
+
+  <article class="report" aria-live="polite">
+   <div class="rep-head"><h3 id="repTitle">Your last check</h3><span class="tag" id="repTag">Sample report — record yours to replace it</span></div>
+   <div class="fig" id="waveFig"><svg id="wave" role="img" aria-label="Waveform with S sounds marked"></svg></div>
+   <div class="legend"><span style="--c:var(--good)">Crisp S</span><span style="--c:var(--ok)">Okay</span><span style="--c:var(--work)">Work on it</span><span class="mute">Tap a mark to hear that S</span></div>
+   <audio id="player" class="hidden" preload="auto" playsinline></audio>
+   <div class="big" id="bigNums"></div>
+   <div class="mets" id="mets"></div>
+   <div class="coach">
+    <div class="row"><button class="dark" id="coachBtn">Get coach feedback</button><button id="playAll" class="hidden">▶ Play recording</button></div>
+    <div id="coachOut"></div>
+   </div>
+  </article>
+ </div>
+</section>
+
+<style>
+.train-top{display:grid;gap:18px;margin-top:22px;align-items:center}
+.mouth{background:var(--pan);border-radius:22px;border:1px solid var(--line)}
+.mouth svg{width:100%;height:auto;display:block}
+.mouth text{font:500 13px Inter;fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.live{border:2px solid var(--ink);border-radius:22px;padding:18px;margin-top:18px;display:grid;gap:12px}
+.levels{display:grid;gap:14px;margin-top:18px}
+.lvl{border:1.5px solid var(--line);border-radius:18px;padding:16px;background:var(--bg)}
+.lvl.done{border-color:var(--good)}
+.lvl header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.lvl .n{font:800 15px Archivo;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px;margin-right:8px}
+.lvl.done .n{background:var(--good)}
+.lvl ol{padding-left:20px;margin:8px 0}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.words button{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);font-weight:500;background:var(--pan)}
+.lvl .res{font-size:14px;margin-top:8px}
+.tabs2{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.pacer{font-size:20px;line-height:1.8;margin-top:12px}
+.pacer span,.rm-text span{border-radius:5px;padding:0 2px}
+.pacer span.on,.rm-text span.on{background:var(--sun);color:#221a00}
+.pacer span.past,.rm-text span.past{color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--air);height:44px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.checks input{width:22px;height:22px;margin-top:2px;accent-color:var(--good);flex:none}
+@media(min-width:800px){.train-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.levels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section class="view wrap" id="v-train">
+ <div class="tabs2" role="group" aria-label="Training area">
+  <button class="chip" id="t-s" aria-pressed="true">S sound</button>
+  <button class="chip" id="t-c" aria-pressed="false">Clarity</button>
+  <button class="chip" id="t-w" aria-pressed="false">Warm-up</button>
+ </div>
+
+ <div id="trainS">
+  <div class="train-top">
+   <div>
+    <h2>Build a crisp S</h2>
+    <p>A clean S is a narrow stream of air that hits the edges of your front teeth. Your tongue tip sits just behind the bumpy ridge above your top teeth, close but not touching. Your teeth are nearly together and the sides of your tongue seal against your top side teeth.</p>
+    <p class="small mute"><strong>Quick self-tests.</strong> Mirror: if you see your tongue between your teeth, the S comes out soft, like "th." Finger in front of your mouth: air should hit the center, not the sides. Slushy S often means air is leaking out the sides.</p>
+   </div>
+   <figure class="mouth" style="margin:0">
+    <svg viewBox="0 0 360 240" role="img" aria-label="Side view of the mouth making an S">
+     <path d="M20 70 C80 30 190 25 236 52 C248 59 254 66 258 74" fill="none" stroke="var(--ink)" stroke-width="3"/>
+     <path d="M258 74 L270 76 L276 118 L262 118 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>
+     <path d="M262 128 L276 128 L272 166 L258 164 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>
+     <path d="M270 70 C300 72 314 92 304 112" fill="none" stroke="var(--air)" stroke-width="5" stroke-linecap="round"/>
+     <path d="M276 132 C308 132 312 156 296 174" fill="none" stroke="var(--air)" stroke-width="5" stroke-linecap="round"/>
+     <path d="M30 210 C60 120 150 82 220 88 C240 90 250 96 252 104 C248 112 236 118 214 120 C170 126 120 150 100 210 Z" fill="color-mix(in srgb,var(--air) 38%,var(--pan))" stroke="var(--ink)" stroke-width="2.5"/>
+     <path d="M120 104 C170 92 215 96 248 100 L272 120 L330 122" fill="none" stroke="var(--good)" stroke-width="3" stroke-dasharray="7 6"/>
+     <path d="M322 114 L336 122 L322 130" fill="none" stroke="var(--good)" stroke-width="3"/>
+     <circle cx="252" cy="68" r="4" fill="var(--sun)" stroke="var(--ink)"/>
+     <text x="150" y="22">Ridge behind top teeth</text>
+     <path d="M232 26 L250 62" stroke="var(--mute)"/>
+     <text x="40" y="232">Tongue tip just behind the ridge</text>
+     <text x="250" y="196">Teeth nearly closed</text>
+     <text x="312" y="108">Air out</text>
+    </svg>
+   </figure>
+  </div>
+  <div class="live">
+   <div class="row" style="justify-content:space-between"><h3>Live S meter</h3><button class="pri" id="liveBtn">● Start meter</button></div>
+   <p class="small mute" style="margin:0">Hiss a long S and watch the needle. Move your tongue tip a hair forward or back, and close your teeth a little more, until it sits in the green.</p>
+   <div class="meter" id="liveMeter"></div>
+  </div>
+  <div class="levels" id="sLevels"></div>
+ </div>
+
+ <div id="trainC" class="hidden">
+  <h2 style="margin-top:18px">Clear, unmumbled words</h2>
+  <p class="mute">Mumbling usually comes from three things: a lazy jaw, dropped word endings and speed. These drills fix all three.</p>
+  <div class="levels" id="cLevels"></div>
+  <div class="panel" style="margin-top:18px" id="pacerBox">
+   <h3>Reading pacer</h3>
+   <p class="small mute">Read along as each word lights up. Around 140 words a minute is a clear, easy pace. Stretch to 160 when it feels easy.</p>
+   <label for="wpm"><strong id="wpmLab">140 words a minute</strong></label>
+   <input type="range" id="wpm" min="100" max="190" step="5" value="140">
+   <textarea id="paceTx" rows="3"></textarea>
+   <div class="row" style="margin-top:10px"><button class="pri" id="paceGo">Start pacer</button><button id="paceStop">Stop</button></div>
+   <div class="pacer" id="pacer"></div>
+  </div>
+ </div>
+
+ <div id="trainW" class="hidden">
+  <h2 style="margin-top:18px">Three-minute warm-up</h2>
+  <p class="mute">Do this before a podcast, a call or a practice session. Tick each one as you go.</p>
+  <div class="panel checks" id="warm"></div>
+  <button style="margin-top:12px" id="warmReset">Reset</button>
+ </div>
+</section>
+
+<style>
+.think{display:grid;gap:18px;margin-top:22px}
+.prompt{font:800 clamp(22px,4.6vw,30px)/1.15 Archivo,sans-serif;margin:8px 0 12px;text-wrap:balance}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.ring{width:150px;height:150px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:800 34px/1 Archivo}
+.ring .t small{display:block;font:500 13px Inter;color:var(--mute)}
+.cues{display:grid;gap:8px}
+.cue{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px}
+.cue b{display:block}
+.cue.on{border-color:var(--air);background:color-mix(in srgb,var(--air) 12%,transparent)}
+.sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.sel label{font-size:14px;font-weight:600}
+.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.scores div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.scores b{font:800 34px/1 Archivo;display:block}
+@media(min-width:900px){.think{grid-template-columns:minmax(0,6fr) minmax(0,5fr);align-items:start}}
+@media(max-width:420px){.clock{grid-template-columns:1fr}.ring{margin:0 auto}}
+</style>
+<section class="view wrap" id="v-think">
+ <div class="think">
+  <div>
+   <h2>Think, then speak</h2>
+   <div class="modes" role="group" aria-label="Practice type" style="margin-top:12px">
+    <button class="chip" data-k="drill" aria-pressed="true">Structure drill</button>
+    <button class="chip" data-k="real" aria-pressed="false">Real-life scenario</button>
+    <button class="chip" data-k="free" aria-pressed="false">Free talk</button>
+   </div>
+   <div class="panel" style="margin-top:14px">
+    <p class="prompt" id="prompt"></p>
+    <div class="row"><button id="shuffle">New prompt</button><button id="aiPrompt">Ask Claude for one</button></div>
+   </div>
+   <div class="sel" style="margin-top:14px">
+    <div><label for="fw">Framework</label><select id="fw"></select></div>
+    <div><label for="thinkS">Think time</label><select id="thinkS"><option value="15">15 sec</option><option value="30" selected>30 sec</option><option value="60">60 sec</option></select></div>
+    <div><label for="speakS">Speak time</label><select id="speakS"><option value="45">45 sec</option><option value="60" selected>60 sec</option><option value="90">90 sec</option><option value="120">2 min</option></select></div>
+   </div>
+   <div class="panel" style="margin-top:14px">
+    <div class="clock">
+     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--air)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="t"><div><span id="clockN">0:30</span><small id="clockL">Think</small></div></div></div>
+     <div class="cues" id="cues"></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="goBtn">Start</button><button id="resetBtn">Reset</button></div>
+    <p class="small mute" style="margin:8px 0 0">When the speak timer starts, the app listens and writes down what you say.</p>
+   </div>
+  </div>
+  <div class="panel">
+   <h3>What you said</h3>
+   <textarea id="ans" rows="8" placeholder="Your words appear here as you speak…"></textarea>
+   <div class="row" style="margin-top:10px"><button class="dict" id="dictBtn">🎙 Dictate</button><button class="dark" id="critBtn">Get critique</button><button id="clearAns">Clear</button></div>
+   <p class="prog" id="critStatus" role="status"></p>
+   <div id="critOut"></div>
+   <details style="margin-top:14px"><summary><strong>Rules for clear speaking</strong></summary>
+    <ul class="small">
+     <li><strong>Answer first.</strong> Your first sentence is your point. Details come after.</li>
+     <li><strong>One idea per sentence.</strong> If you hear "and… and… and," stop and start a new sentence.</li>
+     <li><strong>Signpost.</strong> "Two reasons. First… Second…" tells listeners where you're going.</li>
+     <li><strong>Pause instead of "um."</strong> A one-second silence sounds confident.</li>
+     <li><strong>Land the plane.</strong> End by saying your point again, shorter.</li>
+    </ul></details>
+  </div>
+ </div>
+</section>
+
+<style>
+.pgrid{display:grid;gap:18px;margin-top:22px}
+.hbar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hbar i{display:block;height:14px;border-radius:4px;background:var(--air)}
+.hbar.th i{background:var(--ink)}
+.hbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.log{list-style:none;padding:0;margin:0}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.stat3{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
+.stat3 div{border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat3 b{font:800 32px/1 Archivo;display:block}
+@media(min-width:800px){.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section class="view wrap" id="v-progress">
+ <h2 style="margin-top:22px">Progress</h2>
+ <div class="stat3" id="stats" style="margin-top:14px"></div>
+ <div class="pgrid">
+  <div class="panel"><h3>S score, last 10 checks</h3><div id="sBars"></div></div>
+  <div class="panel"><h3>Think and speak, last 10</h3><div id="tBars"></div></div>
+ </div>
+ <div class="panel" style="margin-top:18px"><h3>All sessions</h3><ul class="log" id="log"></ul></div>
+ <div class="panel" style="margin-top:18px" id="settings">
+  <h3>Settings</h3>
+  <label for="key" style="display:block;margin-top:10px;font-weight:600">Claude API key</label>
+  <p class="small mute" style="margin:2px 0 8px">Turns on coach feedback and critiques. It's saved only in this browser on this phone. Get one at <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>, and set a monthly spend limit there.</p>
+  <input type="password" id="key" autocomplete="off" placeholder="sk-ant-…">
+  <div class="row" style="margin-top:10px"><button class="pri" id="keySave">Save key</button><button id="keyTest">Test it</button><button id="keyDel">Remove</button></div>
+  <p class="prog" id="keyStatus" role="status"></p>
+  <details style="margin-top:12px"><summary><strong>Backup</strong></summary>
+   <p class="small mute">Your history is saved in this browser. Copy a backup now and then, and paste it here to restore.</p>
+   <div class="row"><button id="bkCopy">Copy backup</button><button id="bkRestore">Restore from box</button></div>
+   <textarea id="bkTx" rows="3" style="margin-top:8px" placeholder="Paste a backup here…"></textarea>
+  </details>
+ </div>
+</section>
+</main>
+
+<style>
+.rm{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.rm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.rm-bar label{font:600 14px Inter;display:flex;align-items:center;gap:8px;flex:1 1 10em}
+.rm-bar input[type=range]{height:32px}
+.rm-body{flex:1;overflow-y:auto;padding:20px max(16px,4vw)}
+.rm-text{font:500 clamp(26px,6.4vw,40px)/1.5 Inter,sans-serif;max-width:30ch;margin:0 auto}
+.rm-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:grid;gap:10px}
+.rm-foot .row{justify-content:space-between}
+.rtime{font:800 24px Archivo;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+.rtime i{width:12px;height:12px;border-radius:50%;background:var(--air);animation:blink 1s infinite}
+</style>
+<div class="rm hidden" id="rm" role="dialog" aria-modal="true" aria-label="Recording">
+ <div class="rm-bar"><button id="rmClose">✕ Cancel</button><button id="rmPace">▶ Pacer</button><label for="rmWpm"><span id="rmWpmLab" style="white-space:nowrap">140 wpm</span><input type="range" id="rmWpm" min="100" max="190" step="5" value="140"></label></div>
+ <div class="rm-body"><p class="rm-text" id="rmText"></p><p class="small mute" id="rmLive" style="max-width:40ch;margin:16px auto 0"></p></div>
+ <div class="rm-foot">
+  <div class="meter" id="rmMeter"></div>
+  <div class="row"><span class="rtime"><i></i><span id="rmTime">0:00</span></span><button class="pri" id="rmStop">■ Stop and analyze</button></div>
+ </div>
+</div>
+
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--mute);font:600 13px Inter;padding:6px 0;min-height:52px;border-radius:12px}
+.tabbar a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.tabbar a[aria-current=page]{color:var(--ink);background:var(--pan)}
+.tabbar a[aria-current=page] svg{stroke:var(--air)}
+</style>
+<nav class="tabbar" aria-label="Sections">
+ <a href="#check"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>Check</a>
+ <a href="#train"><svg viewBox="0 0 24 24"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10"/></svg>Train</a>
+ <a href="#think"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Think</a>
+ <a href="#progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</a>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const B=document.body;
+const MODEL="claude-sonnet-5-5";
+
+/* ---------- content ---------- */
+const PASSAGE="Sam set six small glasses on the sunny windowsill. Each sip of the citrus soda was sweet, so his sister asked for a second glass. Since the store closes soon, Sam says they should save the rest for Sunday. Still, the sound of the street outside makes the house feel busy and bright.";
+const FREE=["What did you get done this week, and what's next?","Describe your perfect Saturday, start to finish.","Tell the story of how you got into the work you do now.","What's something most people get wrong about your job?","Explain a hobby of yours to someone who's never tried it."];
+const S_LEVELS=[
+ {id:"s-position",t:"Find the S spot",goal:"Feel the right tongue position before making any sound.",steps:["Say \"T\" a few times. Notice where your tongue tip lands, on the ridge behind your top teeth.","Now pull the tip back just a hair, so it hovers behind that ridge without touching.","Close your teeth until they almost touch. Smile a little.","Blow gently. You should hear a thin, high hiss. Check it on the live meter."],w:[]},
+ {id:"t-to-s",t:"T to S slide",goal:"Use T to guide your tongue into a clean S.",steps:["Say \"t t t\" slowly.","Then \"ts ts ts.\"","Then hold the S: \"tsssss.\"","Read the words, stretching the S at the end."],w:["its","cats","hats","bets","lots","pets","nuts","gets"]},
+ {id:"s-isolation",t:"Long, steady S",goal:"Hold a bright S for 5 seconds, 5 times.",steps:["Keep the hiss thin and even, like a slow tire leak.","Watch the live meter and keep the needle in the green.","Check the mirror: no tongue between your teeth."],w:["sss","ssss","sssss"]},
+ {id:"s-syllables",t:"S with vowels",goal:"Keep the S crisp as your mouth moves to a vowel.",steps:["Hold the S a beat before the vowel at first.","Then say each one at normal speed."],w:["sa","see","sigh","so","sue","ace","eese","ice","oss","ooze","asa","isi"]},
+ {id:"s-words",t:"Words: start, middle, end",goal:"Clean S in every position in a word.",steps:["Tap a word to hear it.","Say each one 3 times.","Start S, then middle S, then end S."],w:["sun","sit","soap","seven","city","salad","basin","messy","pencil","lesson","outside","receive","bus","yes","glass","house","nice","juice"]},
+ {id:"s-blends",t:"S blends",goal:"Keep the S crisp next to other consonants.",steps:["These are harder. Go slow.","Don't let the S turn into \"sh.\""],w:["stop","star","spoon","sky","slow","snake","smile","swim","street","spring","scream","last","wrist","desk","wasp","texts"]},
+ {id:"s-sentences",t:"Sentences",goal:"Crisp S at full speaking speed.",steps:["Read each one twice: slow, then normal.","Record the set and check your score."],w:["Sue sees seven sailboats.","The bus stops at six.","Pass the salt, please.","Sam's sister sings softly.","Stacy swims fast in the sea.","Ask Steve to sit still."]},
+ {id:"s-reading",t:"Read the passage",goal:"Carry it into real reading.",steps:["Record the S passage.","Aim for a higher S score than your first check."],w:[]}
+];
+const C_LEVELS=[
+ {id:"pen-drill",t:"Pen drill",goal:"Make your tongue and lips work harder.",steps:["Hold a pen sideways between your back teeth.","Read the S passage slowly, twice. Work to be understood.","Take the pen out and read it again. Notice how crisp it feels."],w:[]},
+ {id:"jaw",t:"Open your jaw",goal:"Mumbling hides behind a closed jaw.",steps:["Say each word with an exaggerated, wide jaw.","Then say it normally. Keep a bit of that openness."],w:["bat","father","hot","now","wow","yacht","about","around"]},
+ {id:"endings",t:"Finish every word",goal:"Say the last sound of every word.",steps:["Tap the end of each word with your tongue or lips.","Don't let words blur into each other."],w:["best test","hand it over","asked","fifths","texts","world","products","costs","next step","don't stop"]},
+ {id:"twisters",t:"Tongue twisters",goal:"Speed with control. Slow first, then faster.",steps:["Say each one 3 times: slow, medium, fast.","If it falls apart, slow back down."],w:["Six slick snails slid south.","Sixty sizzling sausages sat still.","Sally's sister sells sea salt.","Red lorry, yellow lorry.","Unique New York."]}
+];
+const WARM=["Yawn and sigh, 3 times, to relax your jaw.","Lip trills (brrr like a motor), 20 seconds.","Tongue stretches: tip to nose, chin, left, right. 5 each.","Hum up and down like a siren, 3 times.","Say \"ma-me-mi-mo-mu\" crisply, 3 times.","Say \"ta-ta-ta, sa-sa-sa, ka-ka-ka,\" fast and clean.","Read one tongue twister slowly, then at speed."];
+const FW=[
+ {id:"prep",n:"PREP",p:[["Point","Your answer in one sentence."],["Reason","Why you think so."],["Example","One story or number."],["Point","Say it again, shorter."]]},
+ {id:"wsn",n:"What / So what / Now what",p:[["What","What it is or what happened."],["So what","Why it matters."],["Now what","What to do next."]]},
+ {id:"psb",n:"Problem / Solution / Benefit",p:[["Problem","What's wrong, in one line."],["Solution","What fixes it."],["Benefit","What life looks like after."]]},
+ {id:"ppf",n:"Past / Present / Future",p:[["Past","Where it started."],["Present","Where it is now."],["Future","Where it's going."]]},
+ {id:"three",n:"Rule of three",p:[["Headline","\"Three things…\""],["One","First point."],["Two","Second point."],["Three","Third point, then recap."]]},
+ {id:"star",n:"STAR story",p:[["Situation","Set the scene."],["Task","What you had to do."],["Action","What you did."],["Result","What happened."]]}
+];
+const PROMPTS={
+ drill:["What's the best decision you made this year?","Should every kid learn to code?","Explain how a credit card works to a 10-year-old.","Morning person or night person? Make your case.","What makes a good boss?","Is it better to be early or exactly on time?","What's one skill everyone should learn, and why?","Explain why sleep matters to someone who brags about 5 hours."],
+ real:["Podcast: your co-host asks, \"Why do bright lights trigger migraines for some people?\"","A customer calls: \"I'm not sure these glasses will work for me.\" Answer honestly, without overselling.","You have 60 seconds with an independent pharmacy owner. Why should they carry your products?","Your ads report shows spending up and sales flat. Tell your ads manager what you want to know and what you want next.","Introduce yourself and your company at a networking event.","Give your business partner a one-minute update on this week.","A wholesale buyer asks, \"What makes you different from cheaper options?\"","Explain your return policy to an upset customer, kindly and clearly."],
+ free:["Anything on your mind. Talk it through out loud.","Something you've been putting off. Why, and what's the first step?","An idea you're excited about. Pitch it to me."]
+};
+
+/* ---------- storage ---------- */
+let sessions=[],st={lv:{},warm:{}};
+const LS="vc_v1",KEY="vc_key";
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||"null");if(o){sessions=o.sessions||[];st=Object.assign({lv:{},warm:{}},o.st||{})}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({sessions,st}))}catch(e){}}
+function saveSession(s){sessions.push(s);lsSave();renderProgress()}
+function saveState(){lsSave()}
+const getKey=()=>{try{return localStorage.getItem(KEY)||""}catch(e){return""}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+lsLoad();
+
+/* ---------- routing ---------- */
+const VIEWS=["check","train","think","progress"];
+function route(){const h=(location.hash||"#check").slice(1);const v=VIEWS.includes(h)?h:"check";VIEWS.forEach(x=>$("#v-"+x).classList.toggle("on",x===v));document.querySelectorAll(".tabbar a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});if(v==="check")drawWave();if(v!=="train")stopLive()}
+addEventListener("hashchange",route);
+
+/* ---------- text to speech ---------- */
+const synth=window.speechSynthesis;let voice=null;
+function pickVoice(){if(!synth)return;const v=synth.getVoices().filter(v=>/^en/i.test(v.lang));voice=v.find(x=>/Samantha|Ava|Allison|Google US/i.test(x.name))||v[0]||null}
+if(synth){B.classList.add("has-tts");pickVoice();synth.onvoiceschanged=pickVoice}
+function say(text){if(!synth)return;synth.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.85;if(voice)u.voice=voice;synth.speak(u)}
+
+/* ---------- speech to text ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function makeListener(onText){if(!SR)return null;let rec=null,want=false,finalTx="";
+ const start=()=>{rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalTx+=(finalTx?" ":"")+r[0].transcript.trim();else interim+=r[0].transcript}onText(finalTx,interim)};
+  rec.onend=()=>{if(want){try{start()}catch(e){}}};rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")want=false};
+  try{rec.start()}catch(e){}};
+ return{reset(){finalTx=""},start(base){finalTx=base||"";want=true;start()},stop(){want=false;try{rec&&rec.stop()}catch(e){}},get on(){return want}}}
+if(SR)B.classList.add("has-dict");
+
+/* ---------- AI (Claude API) ---------- */
+async function askClaude(msg,maxTok){const key=getKey();if(!key){const e=new Error("nokey");e.code="nokey";throw e}
+ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:MODEL,max_tokens:maxTok||1200,messages:[{role:"user",content:msg}]})});
+ const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d?.error?.message||("HTTP "+r.status));e.code=r.status===429||r.status===529?"busy":r.status===401?"badkey":"err";throw e}
+ const t=(d.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");return t}
+async function askJSON(msg,maxTok){const t=await askClaude(msg,maxTok);const a=t.indexOf("{"),b=t.lastIndexOf("}");return JSON.parse(t.slice(a,b+1))}
+function aiErr(e){return e.code==="nokey"?`Add your Claude API key in <a href="#progress" onclick="setTimeout(()=>document.getElementById('settings').scrollIntoView(),60)">Settings</a> to turn on the coach.`:e.code==="badkey"?"That API key didn't work. Check it in Settings.":e.code==="busy"?"The coach is busy. Try again in a minute.":"Couldn't reach the coach right now. "+esc(e.message||"")}
+
+/* ---------- audio analysis ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h;const tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const pct=(arr,p)=>{if(!arr.length)return 0;const a=Array.from(arr).sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(p*a.length))]};
+async function decodeFile(file){const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();const buf=await file.arrayBuffer();const ab=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej)});ctx.close&&ctx.close();let x=ab.getChannelData(0);if(ab.numberOfChannels>1){const y=ab.getChannelData(1),m=new Float32Array(x.length);for(let i=0;i<x.length;i++)m[i]=(x[i]+y[i])/2;x=m}return{x,sr:ab.sampleRate}}
+async function analyze(x,sr,onProg){
+ const maxLen=Math.min(x.length,sr*180);const N=sr>50000?2048:1024,hop=N/2,bin=sr/N;
+ const nF=Math.max(0,Math.floor((maxLen-N)/hop)+1);if(nF<20)throw new Error("short");
+ const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+ const dB=new Float32Array(nF),hfr=new Float32Array(nF),cen=new Float32Array(nF);const re=new Float64Array(N),im=new Float64Array(N);
+ const k80=Math.ceil(80/bin),k2=Math.ceil(2000/bin),k35=Math.ceil(3500/bin),k11=Math.min(N/2-1,Math.floor(11000/bin));
+ for(let f=0;f<nF;f++){const o=f*hop;let s=0;for(let i=0;i<N;i++){const v=x[o+i];s+=v*v;re[i]=v*win[i];im[i]=0}
+  dB[f]=10*Math.log10(s/N+1e-12);fft(re,im);let tot=0,hf=0,cw=0,cs=0;
+  for(let k=k80;k<=k11;k++){const p=re[k]*re[k]+im[k]*im[k];tot+=p;if(k>=k35)hf+=p;if(k>=k2){cw+=p*k*bin;cs+=p}}
+  hfr[f]=tot?hf/tot:0;cen[f]=cs?cw/cs:0;
+  if(f%800===0){onProg&&onProg(f/nF);await new Promise(r=>setTimeout(r,0))}}
+ const fd=hop/sr,tOf=f=>(f*hop+N/2)/sr;
+ const floor=pct(dB,.1),peak=pct(dB,.97),thr=Math.max(floor+6,peak-30);
+ const sp=Array.from(dB,v=>v>thr);
+ const first=sp.indexOf(true),last=sp.lastIndexOf(true);if(first<0||peak-floor<8)throw new Error("silent");
+ const pauses=[];let run=0;for(let f=first;f<=last;f++){if(!sp[f])run++;else{if(run*fd>=.25)pauses.push(run*fd);run=0}}
+ const pauseT=pauses.reduce((a,b)=>a+b,0),span=(last-first+1)*fd,speakT=Math.max(.5,span-pauseT);
+ const spDb=[],voicedDb=[];let hsum=0,hn=0;for(let f=first;f<=last;f++)if(sp[f]){spDb.push(dB[f]);hsum+=hfr[f];hn++;if(hfr[f]<.3)voicedDb.push(dB[f])}
+ const vol=pct(spDb,.5),range=pct(spDb,.9)-pct(spDb,.1),vMed=pct(voicedDb.length?voicedDb:spDb,.6);
+ const env=new Float32Array(nF);for(let f=0;f<nF;f++){let s=0,c=0;for(let j=-2;j<=2;j++){const g=f+j;if(g>=0&&g<nF){s+=dB[g];c++}}env[f]=s/c}
+ const peaks=[];for(let f=3;f<nF-3;f++){if(!sp[f]||hfr[f]>.4||env[f]<thr+3)continue;let mx=true;for(let j=-3;j<=3;j++)if(env[f+j]>env[f]){mx=false;break}if(!mx)continue;
+  if(peaks.length){const p=peaks[peaks.length-1];let mn=1e9;for(let g=p;g<=f;g++)mn=Math.min(mn,env[g]);if((f-p)*fd<.09||mn>Math.min(env[p],env[f])-2){if(env[f]>env[p])peaks[peaks.length-1]=f;continue}}peaks.push(f)}
+ const rate=peaks.length/speakT,wpm=Math.round(rate*60/1.45);
+ const sib=Array.from(dB,(v,f)=>v>Math.max(floor+4,peak-42)&&hfr[f]>.55&&cen[f]>3200);
+ for(let f=1;f<nF-1;f++)if(!sib[f]&&sib[f-1]&&sib[f+1])sib[f]=true;
+ const segs=[];const minF=Math.ceil(.035/fd);for(let f=0;f<nF;){if(!sib[f]){f++;continue}let g=f;while(g<nF&&sib[g])g++;if(g-f>=minF){let w=0,c=0,e=0;for(let h=f;h<g;h++){const p=Math.pow(10,dB[h]/10);w+=p;c+=p*cen[h];e+=dB[h]}const C=c/w,rel=e/(g-f)-vMed;const cls=C<4500?"work":rel<-27?"work":C>=5500?"good":"ok";segs.push({t0:+tOf(f).toFixed(2),t1:+tOf(g).toFixed(2),cen:Math.round(C),rel:+rel.toFixed(1),cls,why:C<4500?"slushy":rel<-27?"weak":""})}f=g}
+ const sc={good:0,ok:0,work:0};segs.forEach(s=>sc[s.cls]++);
+ const avgCen=segs.length?segs.reduce((a,s)=>a+s.cen,0)/segs.length:0;
+ const sScore=segs.length?Math.round(clamp((avgCen-3800)/(6600-3800)*100-(segs.filter(s=>s.why==="weak").length/segs.length)*30,0,100)):null;
+ const P=600,envOut=[];for(let i=0;i<P;i++){const a=Math.floor(i*nF/P),b=Math.max(a+1,Math.floor((i+1)*nF/P));let m=-120;for(let f=a;f<b&&f<nF;f++)m=Math.max(m,dB[f]);envOut.push(+clamp((m-floor)/(peak-floor+1e-6),0,1).toFixed(3))}
+ return{dur:+(nF*fd).toFixed(1),speakT:+speakT.toFixed(1),rate:+rate.toFixed(2),wpm,pauses:pauses.length,pausePerMin:+(pauses.length/(span/60)).toFixed(1),longPauses:pauses.filter(p=>p>1).length,vol:+vol.toFixed(1),range:+range.toFixed(1),crisp:+(hsum/Math.max(1,hn)*100).toFixed(1),s:{n:segs.length,...sc,avgCen:Math.round(avgCen),score:sScore,slushy:segs.filter(s=>s.why==="slushy").length,weak:segs.filter(s=>s.why==="weak").length},segs,env:envOut}}
+function toWav(x,sr){const n=x.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,clamp(x[i],-1,1)*32767,true);return new Blob([b],{type:"audio/wav"})}
+
+/* ---------- microphone ---------- */
+let mic=null;
+function meterHTML(){return`<div class="mlab"><span class="mread" data-r>Hiss an S…</span><span data-hz></span></div><div class="gauge"><i></i><i></i><i></i><div class="needle" data-n></div></div><div class="mlab"><span>3 kHz slushy</span><span>4.5</span><span>5.5</span><span>crisp 8 kHz</span></div><div class="lvl-bar"><b data-l></b></div>`}
+async function openMic(){if(mic)return mic;const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ await ctx.resume();const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.5;src.connect(an);
+ const proc=ctx.createScriptProcessor(4096,1,1);const chunks=[];let recording=false;proc.onaudioprocess=e=>{if(recording)chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};src.connect(proc);proc.connect(ctx.destination);
+ const fbuf=new Float32Array(an.frequencyBinCount),tbuf=new Float32Array(an.fftSize);
+ mic={ctx,stream,an,sr:ctx.sampleRate,chunks,setRec(v){recording=v},
+  read(){an.getFloatFrequencyData(fbuf);an.getFloatTimeDomainData(tbuf);let s=0;for(const v of tbuf)s+=v*v;const lvl=10*Math.log10(s/tbuf.length+1e-12);const bin=ctx.sampleRate/an.fftSize;let tot=0,hf=0,cw=0,cs=0;
+   for(let k=Math.ceil(80/bin);k<Math.min(fbuf.length,11000/bin);k++){const p=Math.pow(10,fbuf[k]/10),f=k*bin;tot+=p;if(f>=3500)hf+=p;if(f>=2000){cw+=p*f;cs+=p}}return{lvl,hfr:tot?hf/tot:0,cen:cs?cw/cs:0}},
+  close(){try{proc.disconnect();src.disconnect()}catch(e){}stream.getTracks().forEach(t=>t.stop());ctx.close&&ctx.close();mic=null}};
+ return mic}
+function micErr(e){return e&&e.name==="NotAllowedError"?"Microphone access is off. In Settings → Safari → Microphone (or tap ᴀA in the address bar → Website Settings), allow it, then try again.":"Couldn't start the microphone. "+esc(e&&e.message||"")}
+let meterRAF=null;
+function runMeter(box){const n=box.querySelector("[data-n]"),r=box.querySelector("[data-r]"),hz=box.querySelector("[data-hz]"),l=box.querySelector("[data-l]");let hold=0,sm=0;
+ const loop=()=>{if(!mic){return}const m=mic.read();l.style.width=clamp((m.lvl+70)/60*100,0,100)+"%";
+  const isS=m.lvl>-58&&m.hfr>.55&&m.cen>3000;
+  if(isS){sm=sm?sm*.7+m.cen*.3:m.cen;hold=12;const p=clamp((sm-3000)/(8000-3000)*100,0,100);n.style.left=`calc(${p}% - 3px)`;n.classList.add("live");hz.textContent=(sm/1000).toFixed(1)+" kHz";
+   r.textContent=sm>=5500?"Crisp ✓":sm>=4500?"Okay, a bit brighter":"Slushy, close teeth, tip forward";r.style.color=sm>=5500?"var(--good)":sm>=4500?"var(--ok)":"var(--work)"}
+  else if(--hold<=0){n.classList.remove("live");sm=0}
+  meterRAF=requestAnimationFrame(loop)};cancelAnimationFrame(meterRAF);loop()}
+
+/* live meter (train) */
+let liveOn=false;
+$("#liveMeter").innerHTML=meterHTML();
+async function startLive(){try{await openMic();liveOn=true;$("#liveBtn").textContent="■ Stop meter";runMeter($("#liveMeter"))}catch(e){$("#liveMeter").querySelector("[data-r]").innerHTML=micErr(e)}}
+function stopLive(){if(!liveOn)return;liveOn=false;cancelAnimationFrame(meterRAF);if(mic&&!recCtx)mic.close();$("#liveBtn").textContent="● Start meter"}
+$("#liveBtn").onclick=()=>liveOn?stopLive():startLive();
+
+/* ---------- recording screen ---------- */
+let recCtx=null,recT0=0,recTimer=null,rmStop=null,recListener=null;
+function pace(box,text,wpm,done){const words=text.trim().split(/\s+/).filter(Boolean);box.innerHTML=words.map(w=>`<span>${esc(w)}</span> `).join("");const sp=box.querySelectorAll("span");let i=0,t=null;
+ const tick=()=>{if(i>0)sp[i-1].className="past";if(i>=sp.length){done&&done();return}sp[i].className="on";if(i%6===0)sp[i].scrollIntoView({block:"center",behavior:"smooth"});const w=words[i];const base=60000/wpm();const extra=/[.!?]$/.test(w)?base*.9:/[,;:]$/.test(w)?base*.4:0;i++;t=setTimeout(tick,base+extra)};tick();return()=>clearTimeout(t)}
+async function startRecording(text,ctx,transcribe){if(recCtx)return;stopLive();recCtx=ctx;
+ $("#rmText").textContent=text;$("#rmLive").textContent="";$("#rmMeter").innerHTML=meterHTML();$("#rm").classList.remove("hidden");document.documentElement.style.overflow="hidden";$("#rmPace").textContent="▶ Pacer";$("#rmTime").textContent="0:00";
+ try{await openMic()}catch(e){$("#rmText").innerHTML=micErr(e);recCtx=null;return}
+ mic.chunks.length=0;mic.setRec(true);recT0=Date.now();B.classList.add("rec");$("#airTxt").textContent="Recording";
+ recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recT0)/1000);$("#rmTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(s>=180)finishRecording()},250);
+ runMeter($("#rmMeter"));
+ if(transcribe&&SR){recListener=makeListener((f,i)=>{$("#rmLive").textContent=(f+" "+i).trim();$("#checkTx").value=f});recListener.start("")}}
+function endRec(){clearInterval(recTimer);rmStop&&rmStop();rmStop=null;cancelAnimationFrame(meterRAF);recListener&&recListener.stop();recListener=null;B.classList.remove("rec");$("#airTxt").textContent="Ready";$("#rm").classList.add("hidden");document.documentElement.style.overflow=""}
+function cancelRecording(){if(mic){mic.setRec(false);mic.close()}endRec();recCtx=null}
+async function finishRecording(){if(!recCtx||!mic)return cancelRecording();const ctx=recCtx;mic.setRec(false);const ch=mic.chunks.slice(),sr=mic.sr;mic.close();endRec();recCtx=null;
+ let n=0;ch.forEach(c=>n+=c.length);const x=new Float32Array(n);let o=0;ch.forEach(c=>{x.set(c,o);o+=c.length});
+ await runAnalysis(x,sr,toWav(x,sr),ctx)}
+$("#rmClose").onclick=cancelRecording;$("#rmStop").onclick=finishRecording;
+$("#rmWpm").oninput=e=>{$("#rmWpmLab").textContent=e.target.value+" wpm"};
+$("#rmPace").onclick=()=>{if(rmStop){rmStop();rmStop=null;$("#rmPace").textContent="▶ Pacer";return}rmStop=pace($("#rmText"),$("#rmText").textContent,()=>+$("#rmWpm").value,()=>{rmStop=null;$("#rmPace").textContent="▶ Pacer"});$("#rmPace").textContent="■ Stop pacer"};
+
+/* ---------- report ---------- */
+let rep=null,repSample=true,repMode="read",audioURL=null;
+function sampleReport(){let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;const env=[];for(let i=0;i<600;i++){const w=Math.sin(i/9)*.5+.5;env.push(+(i<20||i>585?.03:clamp(.15+w*.7*r()+.1,0,1)).toFixed(3))}
+ const segs=[];["good","good","ok","good","work","good","ok","good","good","work","good","ok","good","good","good","ok","good","work","good","good","ok","good","good","good"].forEach((c,i)=>{const t=1+i*0.98;segs.push({t0:t,t1:t+.12,cen:c==="good"?6100:c==="ok"?5000:4200,rel:-14,cls:c,why:c==="work"?"slushy":""})});
+ return{dur:25,speakT:20.6,rate:4.6,wpm:190,pauses:6,pausePerMin:14.4,longPauses:0,vol:-24.5,range:11.2,crisp:31.4,s:{n:24,good:15,ok:5,work:4,avgCen:5480,score:57,slushy:4,weak:0},segs,env}}
+function drawWave(){const s=$("#wave");if(!rep||!s.clientWidth)return;const W=s.clientWidth,H=s.clientHeight,m=14,mid=(H-28)/2+4,n=rep.env.length,bw=(W-2*m)/n;
+ let bars="";for(let i=0;i<n;i++){const h=Math.max(1,rep.env[i]*(mid-6));bars+=`<rect x="${(m+i*bw).toFixed(1)}" y="${(mid-h).toFixed(1)}" width="${Math.max(1,bw*.7).toFixed(1)}" height="${(2*h).toFixed(1)}" rx="1"/>`}
+ const col={good:"var(--good)",ok:"var(--ok)",work:"var(--work)"};let marks="";
+ rep.segs.forEach((g,i)=>{const x=m+(g.t0/rep.dur)*(W-2*m);marks+=`<g class="sm" data-i="${i}" style="cursor:pointer"><rect x="${(x-10).toFixed(1)}" y="0" width="20" height="${H}" fill="transparent"/><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="6" y2="${H-24}" stroke="${col[g.cls]}" stroke-width="2.5" opacity=".9"/><circle cx="${x.toFixed(1)}" cy="${H-16}" r="6" fill="${col[g.cls]}"/></g>`});
+ const ticks=[];const step=rep.dur>60?15:rep.dur>25?10:5;for(let t=0;t<=rep.dur;t+=step)ticks.push(`<text x="${(m+t/rep.dur*(W-2*m)).toFixed(1)}" y="${H-1}" font-size="12" fill="var(--mute)" text-anchor="middle">${t}s</text>`);
+ s.innerHTML=`<g fill="color-mix(in srgb,var(--ink) 55%,transparent)">${bars}</g>${marks}${W<420?"":ticks.join("")}`}
+function zoneBar(v,lo,hi,min,max){const p=x=>clamp((x-min)/(max-min)*100,0,100);return`<div class="bar"><div class="zone" style="left:${p(lo)}%;width:${p(hi)-p(lo)}%"></div><div class="dot" style="left:${p(v)}%"></div></div>`}
+const stat=(cls,txt)=>`<span class="st ${cls}">${txt}</span>`;
+function renderReport(){const r=rep;if(!r)return;$("#repTag").classList.toggle("hidden",!repSample);$("#repTitle").textContent=repSample?"Example check":"Your check, "+new Date().toLocaleDateString(undefined,{month:"short",day:"numeric"});
+ const S=r.s;$("#bigNums").innerHTML=`<div><b>${S.score??"–"}</b><small>S score out of 100</small></div><div><b>${S.good}/${S.n}</b><small>crisp S sounds</small></div><div><b>~${r.wpm}</b><small>words a minute</small></div>`;
+ const prev=sessions.filter(x=>x.kind==="check"&&x.crisp!=null);const base=prev.length>1?prev.slice(0,-1).reduce((a,x)=>a+x.crisp,0)/(prev.length-1):null;
+ const paceSt=r.wpm>180?stat("work","Too fast"):r.wpm<110?stat("ok","Slow"):stat("good","Clear zone");
+ const volSt=r.vol<-32?stat("work","Quiet"):r.vol<-27?stat("ok","A bit soft"):stat("good","Good");
+ const rngSt=r.range<10?stat("work","Flat"):r.range<14?stat("ok","Fair"):stat("good","Lively");
+ const sSt=S.score==null?stat("ok","No S found"):S.score>=70?stat("good","Crisp"):S.score>=45?stat("ok","Getting there"):stat("work","Work on it");
+ const why=[];if(S.slushy)why.push(`${S.slushy} sounded slushy (air may be escaping the sides, or the tongue is too far back)`);if(S.weak)why.push(`${S.weak} were very soft (often the tongue slipping between the teeth)`);
+ $("#mets").innerHTML=[
+  `<div class="met"><strong>S sharpness</strong>${zoneBar(S.avgCen||3500,5500,7500,3500,7500)}<span class="v">${S.avgCen?(S.avgCen/1000).toFixed(1)+" kHz":"–"} ${sSt}</span><p>A clean S hisses high, around 5.5 kHz and up. ${why.length?esc(why.join("; "))+".":"Tap the raspberry marks to hear the ones to work on."}</p></div>`,
+  `<div class="met"><strong>Pace</strong>${zoneBar(r.wpm,130,170,80,230)}<span class="v">~${r.wpm} wpm ${paceSt}</span><p>About ${r.rate} syllables a second while talking. Rushing blurs consonants, so slowing down is the fastest fix for mumbling.</p></div>`,
+  `<div class="met"><strong>Pauses</strong>${zoneBar(r.pausePerMin,8,18,0,30)}<span class="v">${r.pausePerMin}/min</span><p>${r.pauses} pauses${r.longPauses?`, ${r.longPauses} longer than a second`:""}. Short pauses between ideas make you easier to follow.</p></div>`,
+  `<div class="met"><strong>Volume</strong>${zoneBar(r.vol,-27,-12,-45,-5)}<span class="v">${r.vol} dB ${volSt}</span><p>Compare checks made the same way, at the same distance from the phone.</p></div>`,
+  `<div class="met"><strong>Energy range</strong>${zoneBar(r.range,14,26,0,32)}<span class="v">${r.range} dB ${rngSt}</span><p>The gap between your loud and soft moments. A narrow range sounds flat and can read as mumbling.</p></div>`,
+  `<div class="met"><strong>Consonant crispness</strong>${zoneBar(r.crisp,base?base:25,base?base+15:45,0,60)}<span class="v">${r.crisp}${base?` (avg ${base.toFixed(1)})`:""}</span><p>How much high-pitched consonant sound is in your speech. Higher means crisper. ${base?"The green zone starts at your own average.":"Your own average becomes the target after a few checks."}</p></div>`,
+  r.fillers?`<div class="met"><strong>Filler words</strong><span></span><span class="v">${r.fillers.total}</span><p>${esc(Object.entries(r.fillers.by).map(([k,v])=>`"${k}" ×${v}`).join(", ")||"None found. Nice.")}</p></div>`:""
+ ].join("");
+ $("#playAll").classList.toggle("hidden",!audioURL);$("#coachOut").innerHTML="";drawWave()}
+const waveRO=new ResizeObserver(()=>drawWave());waveRO.observe($("#waveFig"));
+$("#wave").addEventListener("click",e=>{const g=e.target.closest(".sm");if(!g||!rep)return;const s=rep.segs[+g.dataset.i];if(!audioURL){$("#checkStatus").textContent="This is the example. Record your own to hear your S sounds.";return}playSeg(s.t0-.35,s.t1+.35)});
+let segT=null;function playSeg(a,b){const p=$("#player");clearTimeout(segT);p.currentTime=Math.max(0,a);p.play().catch(()=>{});segT=setTimeout(()=>p.pause(),(b-a)*1000)}
+$("#playAll").onclick=()=>{const p=$("#player");clearTimeout(segT);if(p.paused){p.currentTime=0;p.play().catch(()=>{})}else p.pause()};
+function countFillers(t){const by={};const re=/\b(um+|uh+|erm|like|you know|basically|actually|literally|kind of|sort of|i mean)\b/gi;let m,n=0;while((m=re.exec(t))){const k=m[1].toLowerCase().replace(/m+$/,"m").replace(/h+$/,"h");by[k]=(by[k]||0)+1;n++}return{total:n,by}}
+
+async function runAnalysis(x,sr,blob,ctx){const out=ctx==="check"?$("#checkStatus"):ctx.res;out.textContent="Analyzing…";
+ if(ctx==="check")location.hash="#check";
+ try{const r=await analyze(x,sr,p=>{out.textContent=`Analyzing… ${Math.round(p*100)}%`});
+  if(ctx==="check"){rep=r;repSample=false;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(blob);$("#player").src=audioURL;
+   const tx=$("#checkTx").value.trim();if(tx){r.fillers=countFillers(tx);if(repMode==="free"){const w=tx.split(/\s+/).length;r.wpm=Math.round(w/(r.speakT/60))}}
+   renderReport();out.textContent="Done. Tap any mark on the waveform to hear that S.";
+   saveSession({id:"s"+Date.now(),kind:"check",mode:repMode,at:Date.now(),score:r.s.score,sn:r.s.n,sgood:r.s.good,wpm:r.wpm,vol:r.vol,range:r.range,crisp:r.crisp})}
+  else{const S=r.s;const url=URL.createObjectURL(blob);out.innerHTML=(S.n?`<strong>S score ${S.score}</strong> · ${S.good} crisp, ${S.ok} okay, ${S.work} to work on, out of ${S.n}.${S.slushy?" Some sounded slushy: keep the air going down the middle.":""}${S.weak?" Some were very soft: keep your tongue behind your teeth.":""}`:"No S sounds found. Hold the phone closer and make the S a bit stronger.")+`<br><audio controls playsinline src="${url}" style="width:100%;margin-top:6px"></audio>`;
+   if(S.n)saveSession({id:"s"+Date.now(),kind:"drill",level:ctx.id,at:Date.now(),score:S.score,sn:S.n,sgood:S.good})}
+ }catch(e){out.textContent=e.message==="short"?"That was too short. Record at least 3 seconds.":e.message==="silent"?"That recording seems silent. Check the mic and try again.":"Couldn't analyze that recording."}}
+
+$("#recBtn").onclick=()=>startRecording(repMode==="read"?PASSAGE:$("#freePrompt").textContent+"  (Talk for about a minute.)","check",false);
+$("#upBtn").onclick=()=>$("#upIn").click();
+$("#upIn").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("#checkStatus").textContent="Reading file…";try{const {x,sr}=await decodeFile(f);await runAnalysis(x,sr,f,"check")}catch(err){$("#checkStatus").textContent="Couldn't read that file. Try a voice memo (.m4a) or a video."}});
+$("#passage").innerHTML=esc(PASSAGE).replace(/(s+|S)/g,"<b>$1</b>");
+function setMode(m){repMode=m;$("#m-read").setAttribute("aria-pressed",m==="read");$("#m-free").setAttribute("aria-pressed",m==="free");$("#readBox").classList.toggle("hidden",m!=="read");$("#freeBox").classList.toggle("hidden",m!=="free")}
+$("#m-read").onclick=()=>setMode("read");$("#m-free").onclick=()=>setMode("free");
+let fi=0;$("#newFree").onclick=()=>{fi=(fi+1)%FREE.length;$("#freePrompt").textContent=FREE[fi]};
+
+/* ---------- coach ---------- */
+const DRILLS=[...S_LEVELS,...C_LEVELS].map(l=>l.id).concat(["pacer","warmup"]);
+const drillName=id=>([...S_LEVELS,...C_LEVELS].find(l=>l.id===id)||{t:id==="pacer"?"Reading pacer":id==="warmup"?"Warm-up":id}).t;
+const list=arr=>`<ul>${(arr||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+$("#coachBtn").onclick=async()=>{if(!rep)return;const b=$("#coachBtn");b.disabled=true;$("#coachOut").innerHTML=`<p class="prog">Thinking…</p>`;
+ const r={...rep};delete r.env;delete r.segs;const tx=$("#checkTx").value.trim();
+ const msg=`You are a warm, practical speech coach (not a doctor). The user wants to fix an unclear S sound and mumbling. Here is an automatic acoustic analysis of a clip they recorded${repSample?" (this is an example clip, not theirs)":""}.
+Mode: ${repMode==="read"?"reading this passage: "+PASSAGE:"talking freely about: "+$("#freePrompt").textContent}
+Measurements (JSON): ${JSON.stringify(r)}
+Notes: S sharpness is the energy-weighted spectral centroid of detected S sounds (clean /s/ usually above 5.5 kHz; below 4.5 kHz sounds slushy or lateral; very low level relative to vowels suggests an interdental, th-like S). wpm is estimated from syllables. Volume is dBFS. Energy range is p90-p10 in dB. Consonant crispness is % of speech energy above 3.5 kHz.
+${tx?"What they said: "+tx:""}
+Reply with JSON only: {"summary":"2 sentences, plain words","wins":["1-2 things going well"],"focus":[{"title":"short","why":"1 sentence","how":"1-2 sentences, concrete"}] (max 3),"drills":[ids from ${JSON.stringify(DRILLS)}, max 3],"nextCheck":"one specific goal for the next check"}. If the S results look consistently slushy or weak, gently mention that a speech-language pathologist can speed things up. Keep it short, kind and specific.`;
+ try{const o=await askJSON(msg);
+  $("#coachOut").innerHTML=`<p>${esc(o.summary)}</p>${o.wins?.length?`<strong>Going well</strong>${list(o.wins)}`:""}${(o.focus||[]).map(f=>`<p><strong>${esc(f.title)}.</strong> ${esc(f.why)} <em>${esc(f.how)}</em></p>`).join("")}${o.nextCheck?`<p class="tighter"><strong>Next check:</strong> ${esc(o.nextCheck)}</p>`:""}<div class="drill-links">${(o.drills||[]).filter(d=>DRILLS.includes(d)).map(d=>`<button data-d="${esc(d)}">${esc(drillName(d))} →</button>`).join("")}</div>`}
+ catch(e){$("#coachOut").innerHTML=`<p class="mute">${aiErr(e)}</p>`}
+ b.disabled=false};
+$("#coachOut").addEventListener("click",e=>{const d=e.target.closest("[data-d]");if(d)goDrill(d.dataset.d)});
+function goDrill(id){location.hash="#train";const inC=C_LEVELS.some(l=>l.id===id)||id==="pacer";if(id==="warmup")setTrain("w");else setTrain(inC?"c":"s");setTimeout(()=>{const el=document.getElementById("lv-"+id)||(id==="pacer"?$("#pacerBox"):null);el&&el.scrollIntoView({behavior:"smooth",block:"start"})},60)}
+
+/* ---------- train ---------- */
+const ALL=()=>[...S_LEVELS,...C_LEVELS];
+function lvHTML(l,i){const done=!!st.lv[l.id];return`<article class="lvl${done?" done":""}" id="lv-${l.id}"><header><h3><span class="n">${i+1}</span>${esc(l.t)}</h3><button class="small" data-done="${l.id}" aria-pressed="${done}">${done?"✓ Done":"Mark done"}</button></header><p class="mute small" style="margin:6px 0 0">${esc(l.goal)}</p><ol class="small">${l.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>${l.w.length?`<div class="words">${l.w.map(w=>`<button data-say="${esc(w)}">${esc(w)}</button>`).join("")}</div>`:""}<div class="row">${l.id==="s-position"?"":`<button class="small pri" data-rec="${l.id}">● Record</button>`}<button class="small tts" data-sayall="${l.id}"${l.w.length?"":" hidden"}>🔊 Hear all</button></div><div class="res" id="res-${l.id}"></div></article>`}
+function renderTrain(){$("#sLevels").innerHTML=S_LEVELS.map(lvHTML).join("");$("#cLevels").innerHTML=C_LEVELS.map(lvHTML).join("");$("#warm").innerHTML=WARM.map((w,i)=>`<label><input type="checkbox" data-w="${i}" ${st.warm[i]?"checked":""}><span>${esc(w)}</span></label>`).join("")}
+$("#v-train").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.dataset.say)say(t.dataset.say);
+ else if(t.dataset.sayall){const l=ALL().find(x=>x.id===t.dataset.sayall);say(l.w.join(". "))}
+ else if(t.dataset.done){st.lv[t.dataset.done]=!st.lv[t.dataset.done];saveState();renderTrain();renderProgress()}
+ else if(t.dataset.rec){const l=ALL().find(x=>x.id===t.dataset.rec);const text=l.w.length?l.w.join(l.id==="s-sentences"||l.id==="twisters"?"   ":", "):PASSAGE;startRecording(text,{id:l.id,res:$("#res-"+l.id)},false)}});
+$("#warm").addEventListener("change",e=>{const i=e.target.dataset.w;if(i==null)return;st.warm[i]=e.target.checked;saveState()});
+$("#warmReset").onclick=()=>{st.warm={};saveState();renderTrain()};
+function setTrain(k){["s","c","w"].forEach(x=>{$("#t-"+x).setAttribute("aria-pressed",x===k);$("#train"+x.toUpperCase()).classList.toggle("hidden",x!==k)});if(k!=="s")stopLive()}
+$("#t-s").onclick=()=>setTrain("s");$("#t-c").onclick=()=>setTrain("c");$("#t-w").onclick=()=>setTrain("w");
+$("#paceTx").value=PASSAGE;let paceStop=null;
+$("#wpm").oninput=e=>{$("#wpmLab").textContent=e.target.value+" words a minute"};
+$("#paceGo").onclick=()=>{paceStop&&paceStop();paceStop=pace($("#pacer"),$("#paceTx").value,()=>+$("#wpm").value,()=>paceStop=null)};
+$("#paceStop").onclick=()=>{paceStop&&paceStop();paceStop=null};
+
+/* ---------- think ---------- */
+let kind="drill",pi=0,fwId="prep";
+$("#fw").innerHTML=FW.map(f=>`<option value="${f.id}">${esc(f.n)}</option>`).join("");
+const fw=()=>FW.find(f=>f.id===fwId);
+const setPrompt=t=>{$("#prompt").textContent=t};
+function nextPrompt(){const L=PROMPTS[kind];pi=(pi+1)%L.length;setPrompt(L[pi])}
+document.querySelectorAll("#v-think .modes .chip").forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll("#v-think .modes .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));pi=-1;nextPrompt();if(kind==="drill")$("#fw").value=fwId="prep";if(kind==="real")$("#fw").value=fwId="psb";renderCues(-1)});
+$("#shuffle").onclick=nextPrompt;
+$("#fw").onchange=e=>{fwId=e.target.value;renderCues(-1)};
+function renderCues(on){$("#cues").innerHTML=fw().p.map((p,i)=>`<div class="cue${i===on?" on":""}"><b>${esc(p[0])}</b><span class="small mute">${esc(p[1])}</span></div>`).join("")}
+let phase="idle",tLeft=0,tTot=0,clk=null,t0=0;
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function showClock(){const frac=tTot?tLeft/tTot:1;$("#arc").style.strokeDashoffset=(276.5*(1-frac)).toFixed(1);$("#arc").style.stroke=phase==="speak"?"var(--air)":"var(--ink)";$("#clockN").textContent=fmt(tLeft);$("#clockL").textContent=phase==="speak"?"Speak":phase==="done"?"Time":"Think";
+ if(phase==="speak"){const n=fw().p.length;renderCues(Math.min(n-1,Math.floor((1-frac)*n)))}}
+function startPhase(p,s){phase=p;tTot=tLeft=s;t0=performance.now();showClock()}
+let ansBase="",thinkL=null;
+const ansL=makeListener((f,i)=>{if(phase==="think")return;$("#ans").value=((ansBase?ansBase+" ":"")+f+" "+i).trim()});
+function resetClock(){clearInterval(clk);clk=null;phase="idle";tTot=0;tLeft=+$("#thinkS").value;showClock();renderCues(-1);$("#goBtn").textContent="Start";if(ansL&&ansL.on&&thinkL){ansL.stop();thinkL=null}}
+$("#goBtn").onclick=()=>{if(clk){resetClock();return}startPhase("think",+$("#thinkS").value);$("#goBtn").textContent="Stop";if(ansL&&!ansL.on){ansBase=$("#ans").value.trim();ansL.start("");thinkL=1}
+ clk=setInterval(()=>{tLeft=tTot-(performance.now()-t0)/1000;if(tLeft<=0){if(phase==="think"){startPhase("speak",+$("#speakS").value);try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}if(ansL&&thinkL)ansL.reset()}else{clearInterval(clk);clk=null;phase="done";tLeft=0;$("#goBtn").textContent="Start";if(thinkL){setTimeout(()=>{ansL.stop();thinkL=null},800)}}}showClock()},200)};
+$("#resetBtn").onclick=resetClock;$("#thinkS").onchange=resetClock;
+$("#clearAns").onclick=()=>{$("#ans").value="";ansBase="";$("#critOut").innerHTML=""};
+$("#dictBtn").onclick=()=>{if(!ansL)return;if(ansL.on){ansL.stop();$("#dictBtn").textContent="🎙 Dictate";return}ansBase=$("#ans").value.trim();phase=phase==="think"?"speak":phase;ansL.start("");$("#dictBtn").textContent="■ Stop"};
+$("#aiPrompt").onclick=async()=>{$("#critStatus").textContent="Getting a prompt…";try{const o=await askJSON(`Give one fresh speaking-practice prompt for a small-business owner practising ${kind==="real"?"a realistic work or life conversation (customer, partner, podcast co-host, buyer)":kind==="free"?"open reflection":"a structured opinion answer"}. Answerable in 60 seconds, under 25 words. JSON only: {"prompt":"..."}`,200);if(o&&o.prompt)setPrompt(o.prompt);$("#critStatus").textContent=""}catch(e){$("#critStatus").innerHTML=aiErr(e)}};
+$("#critBtn").onclick=async()=>{const tx=$("#ans").value.trim();if(tx.split(/\s+/).length<8){$("#critStatus").textContent="Say a bit more first (at least a few sentences).";return}
+ const b=$("#critBtn");b.disabled=true;$("#critStatus").textContent="Reading your answer…";const f=fw();
+ const msg=`You are a sharp, kind speaking coach. Judge a spoken answer (transcribed by speech recognition, so ignore punctuation and small transcription errors) for clarity, conciseness and coherence.
+Prompt: ${$("#prompt").textContent}
+Framework they were practising: ${f.n} (${f.p.map(p=>p[0]).join(" → ")})
+Time allowed: ${$("#speakS").value} seconds.
+Answer: """${tx}"""
+Reply with JSON only: {"scores":{"clarity":1-10,"conciseness":1-10,"coherence":1-10},"mainPoint":"their main point in one sentence, or 'unclear'","structure":"one sentence on how well they followed the framework","cut":["up to 3 phrases or detours to cut, quoted short"],"tighter":"their answer rewritten in their own voice, following the framework, under 80 words","nextTime":"one specific thing to try next round"}`;
+ try{const o=await askJSON(msg);const s=o.scores||{};
+  $("#critOut").innerHTML=`<div class="scores">${["clarity","conciseness","coherence"].map(k=>`<div><b>${esc(s[k]??"–")}</b><span class="small mute">${k[0].toUpperCase()+k.slice(1)}</span></div>`).join("")}</div><p><strong>Your point:</strong> ${esc(o.mainPoint)}</p><p><strong>Structure:</strong> ${esc(o.structure)}</p>${o.cut?.length?`<strong>Cut these</strong>${list(o.cut)}`:""}<strong>Tighter version</strong><p class="tighter">${esc(o.tighter)}</p><div class="row"><button class="tts" id="hearTight">🔊 Hear it</button></div><p><strong>Next time:</strong> ${esc(o.nextTime)}</p>`;
+  const h=$("#hearTight");if(h)h.onclick=()=>say(o.tighter);$("#critStatus").textContent="";
+  const avg=Math.round(((+s.clarity||0)+(+s.conciseness||0)+(+s.coherence||0))/3*10)/10;
+  saveSession({id:"s"+Date.now(),kind:"think",at:Date.now(),fw:f.n,prompt:$("#prompt").textContent.slice(0,140),clarity:+s.clarity||0,conciseness:+s.conciseness||0,coherence:+s.coherence||0,avg})}
+ catch(e){$("#critStatus").innerHTML=aiErr(e)}
+ b.disabled=false};
+
+/* ---------- progress + settings ---------- */
+function streak(){const days=new Set(sessions.map(s=>new Date(s.at).toDateString()));let n=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1)}return n}
+function renderProgress(){const ss=[...sessions].sort((a,b)=>a.at-b.at);const checks=ss.filter(s=>(s.kind==="check"||s.kind==="drill")&&s.score!=null).slice(-10),th=ss.filter(s=>s.kind==="think").slice(-10);
+ const lvDone=Object.values(st.lv).filter(Boolean).length;
+ $("#stats").innerHTML=`<div><b>${streak()}</b><span class="small mute">day streak</span></div><div><b>${ss.length}</b><span class="small mute">sessions</span></div><div><b>${lvDone}/${S_LEVELS.length+C_LEVELS.length}</b><span class="small mute">drills done</span></div>`;
+ const dt=s=>new Date(s.at).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+ $("#sBars").innerHTML=checks.length?checks.map(s=>`<div class="hbar"><span>${dt(s)}</span><i style="width:${clamp(s.score,2,100)}%"></i><span>${s.score}</span></div>`).join(""):`<p class="mute small">Record a Speech check or a drill to start this chart.</p>`;
+ $("#tBars").innerHTML=th.length?th.map(s=>`<div class="hbar th"><span>${dt(s)}</span><i style="width:${clamp(s.avg*10,2,100)}%"></i><span>${s.avg}</span></div>`).join(""):`<p class="mute small">Get a critique in Think to start this chart.</p>`;
+ $("#log").innerHTML=ss.length?[...ss].reverse().slice(0,60).map(s=>`<li><span><strong>${s.kind==="check"?"Speech check":s.kind==="drill"?"Drill: "+esc(drillName(s.level)):"Think: "+esc(s.fw)}</strong><br><span class="small mute">${esc(s.kind==="think"?s.prompt:s.kind==="check"?(s.mode==="read"?"Read passage":"Free talk")+` · ~${s.wpm} wpm`:`${s.sgood}/${s.sn} crisp`)}</span></span><span class="small" style="white-space:nowrap">${s.kind==="think"?`Avg ${s.avg}/10`:`S ${s.score}`}<br><span class="mute">${new Date(s.at).toLocaleDateString()}</span></span></li>`).join(""):`<li class="mute">No sessions yet.</li>`}
+$("#key").value=getKey()?"••••••••••••":"";
+$("#keySave").onclick=()=>{const v=$("#key").value.trim();if(!v||v.startsWith("•"))return;try{localStorage.setItem(KEY,v);$("#key").value="••••••••••••";$("#keyStatus").textContent="Saved. Tap Test it to check."}catch(e){$("#keyStatus").textContent="Couldn't save the key in this browser."}};
+$("#keyDel").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}$("#key").value="";$("#keyStatus").textContent="Key removed."};
+$("#keyTest").onclick=async()=>{$("#keyStatus").textContent="Testing…";try{await askClaude("Reply with the single word: ready",10);$("#keyStatus").textContent="It works. The coach is on."}catch(e){$("#keyStatus").innerHTML=aiErr(e)}};
+$("#bkCopy").onclick=async()=>{const t=JSON.stringify({sessions,st});try{await navigator.clipboard.writeText(t);$("#keyStatus").textContent="Backup copied. Paste it into Notes to keep it."}catch(e){$("#bkTx").value=t;$("#keyStatus").textContent="Copy the text in the box below."}};
+$("#bkRestore").onclick=()=>{try{const o=JSON.parse($("#bkTx").value);if(!Array.isArray(o.sessions))throw 0;const ids=new Set(sessions.map(s=>s.id));o.sessions.forEach(s=>{if(!ids.has(s.id))sessions.push(s)});st=Object.assign({lv:{},warm:{}},o.st||st);lsSave();renderTrain();renderProgress();$("#keyStatus").textContent="Restored."}catch(e){$("#keyStatus").textContent="That doesn't look like a backup."}};
+
+/* ---------- boot ---------- */
+rep=sampleReport();renderReport();renderTrain();setPrompt(PROMPTS.drill[0]);renderCues(-1);resetClock();renderProgress();route();
+}
+</script>
+</body>
+</html>
